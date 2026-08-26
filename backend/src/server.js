@@ -33,5 +33,8 @@ app.use((req,res)=>{
   if(req.path.startsWith("/api/")) return res.status(404).json({error:"API route not found"});
   res.sendFile(path.join(__dirname,"../../frontend/index.html"));
 });
-const port=Number(process.env.PORT||4000);
-app.listen(port,()=>console.log(`Gas Utility Portal running at http://localhost:${port}`));
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on port ${PORT}`);
+});

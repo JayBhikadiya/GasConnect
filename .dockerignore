@@ -1,0 +1,5 @@
+.git
+.env
+backend/node_modules
+backend/gas-portal.db
+npm-debug.log*

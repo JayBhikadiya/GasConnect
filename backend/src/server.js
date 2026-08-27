@@ -34,4 +34,4 @@ app.use((req,res)=>{
   res.sendFile(path.join(__dirname,"../../frontend/index.html"));
 });
 const port=Number(process.env.PORT||4000);
-app.listen(port,()=>console.log(`Gas Utility Portal running at http://localhost:${port}`));
+app.listen(port,"0.0.0.0",()=>console.log(`Gas Utility Portal running on port ${port}`));

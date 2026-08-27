@@ -2,6 +2,7 @@ services:
   - type: web
     name: gasconnect
     runtime: node
+    plan: free
     buildCommand: npm install --prefix backend && npm run seed --prefix backend
     startCommand: node backend/src/server.js
     healthCheckPath: /api/health

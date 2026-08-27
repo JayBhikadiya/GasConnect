@@ -1,0 +1,4 @@
+node_modules/
+backend/gas-portal.db*
+.env
+*.log

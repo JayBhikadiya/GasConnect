@@ -1,0 +1,115 @@
+const Database = require("better-sqlite3");
+const path = require("path");
+const db = new Database(path.join(__dirname, "../../gas-portal.db"));
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+db.exec(`
+CREATE TABLE IF NOT EXISTS users(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ consumer_id TEXT UNIQUE NOT NULL,
+ name TEXT NOT NULL,
+ email TEXT NOT NULL,
+ phone TEXT NOT NULL,
+ password_hash TEXT NOT NULL,
+ preferred_language TEXT NOT NULL DEFAULT 'en',
+ two_factor_enabled INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS connections(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ connection_type TEXT NOT NULL,
+ meter_number TEXT NOT NULL,
+ address TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'ACTIVE',
+ connection_date TEXT,
+ last_meter_reading REAL DEFAULT 0,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS bills(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ bill_month TEXT NOT NULL,
+ bill_number TEXT UNIQUE NOT NULL,
+ amount REAL NOT NULL,
+ due_date TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'UNPAID',
+ units REAL DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS payments(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ bill_id INTEGER,
+ transaction_id TEXT UNIQUE NOT NULL,
+ amount REAL NOT NULL,
+ method TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'PENDING',
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY(bill_id) REFERENCES bills(id)
+);
+CREATE TABLE IF NOT EXISTS refunds(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ payment_id INTEGER,
+ refund_number TEXT UNIQUE NOT NULL,
+ amount REAL NOT NULL,
+ status TEXT NOT NULL DEFAULT 'PROCESSING',
+ expected_date TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY(payment_id) REFERENCES payments(id)
+);
+CREATE TABLE IF NOT EXISTS service_requests(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ request_number TEXT UNIQUE NOT NULL,
+ type TEXT NOT NULL,
+ description TEXT,
+ status TEXT NOT NULL DEFAULT 'SUBMITTED',
+ current_step INTEGER NOT NULL DEFAULT 1,
+ technician_id INTEGER,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS technicians(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ name TEXT NOT NULL,
+ email TEXT NOT NULL,
+ phone TEXT NOT NULL,
+ specialization TEXT NOT NULL,
+ availability_status TEXT NOT NULL DEFAULT 'AVAILABLE'
+);
+CREATE TABLE IF NOT EXISTS complaints(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ complaint_number TEXT UNIQUE NOT NULL,
+ type TEXT NOT NULL,
+ description TEXT,
+ status TEXT NOT NULL DEFAULT 'OPEN',
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS profile_change_requests(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ field_name TEXT NOT NULL,
+ old_value TEXT,
+ new_value TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'PENDING',
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS audit_logs(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER,
+ action TEXT NOT NULL,
+ metadata TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+`);
+module.exports = db;
